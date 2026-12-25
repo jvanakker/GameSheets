@@ -2,6 +2,22 @@
 
 A digital game sheet for Keer op Keer, Level 1. Players use the original physical dice and can keep their individual game sheets on separate devices during an in-person multiplayer game.
 
+## Play online
+
+[Open Game Sheets](https://jvanakker.github.io/GameSheets/) or scan the QR code with your phone.
+
+![QR code for Game Sheets](./gamesheets-qr.png)
+
+## Screenshots
+
+The Level 1 game sheet in landscape mode, with three completed columns and one joker used.
+
+![Keer op Keer game sheet with columns G, H and I completed](./screenshots/game-sheet.png)
+
+Tap the total score to see how completed columns, color bonuses, unused jokers and unmarked stars affect your score.
+
+![Score breakdown showing 5 points for columns, 7 for unused jokers and a 20-point penalty for unmarked stars](./screenshots/score-breakdown.png)
+
 ## Run locally
 
 ```sh
