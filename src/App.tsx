@@ -33,7 +33,13 @@ function readHistory(): GameHistory {
   }
 }
 
-function Modal({ title, closeLabel, children, onClose }: { title: string; closeLabel: string; children: ReactNode; onClose: () => void }) {
+function Modal({ title, closeLabel, children, onClose, side = false }: {
+  title: ReactNode;
+  closeLabel: string;
+  children: ReactNode;
+  onClose: () => void;
+  side?: boolean;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -43,10 +49,14 @@ function Modal({ title, closeLabel, children, onClose }: { title: string; closeL
   }, []);
 
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby="dialog-title" onCancel={event => {
-      event.preventDefault();
-      onClose();
-    }}>
+    <dialog ref={ref} className={side ? 'dialog side-menu' : 'dialog'} aria-labelledby="dialog-title"
+      onClick={event => {
+        if (side && event.target === event.currentTarget) onClose();
+      }}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}>
       <div className="dialog-heading">
         <h2 id="dialog-title">{title}</h2>
         <button className="icon-button" type="button" onClick={onClose} aria-label={closeLabel}>×</button>
@@ -57,7 +67,7 @@ function Modal({ title, closeLabel, children, onClose }: { title: string; closeL
 }
 
 type OpenDialog =
-  | { kind: 'score' | 'finish' | 'new' | 'help' | 'install' }
+  | { kind: 'score' | 'finish' | 'new' | 'help' | 'install' | 'menu' }
   | { kind: 'claim'; name: string; action: GameAction };
 
 function formatScore(value: number): string {
@@ -331,26 +341,6 @@ export default function App() {
             <span className="details-link">{t.details} <span aria-hidden="true">↗</span></span>
           </button>
 
-          <section className="bonuses" aria-label={t.colorBonuses}>
-            <div className="section-label"><h2>{t.colors}</h2><span>{score.completedColors.length}/2</span></div>
-            <div className="bonus-list">
-              {sheet.colors.map(color => {
-                const complete = colorComplete(state, color);
-                const claimed = state.claimedColors.includes(color);
-                return <button type="button" key={color} disabled={state.finished}
-                  className={`bonus-row ${complete ? 'complete' : ''}`}
-                  aria-pressed={claimed} aria-label={t.colorBonusLabel(color, claimed, complete, colorReward(state, color))}
-                  title={t.colorClaimTitle(color)}
-                  onClick={() => claim({ type: 'claim-color', color }, t.colorName(color), complete, claimed)}>
-                  <span className={`color-dot ${color}`} />
-                  <span className="color-name">{t.colorNames[color]}</span>
-                  <span className={`bonus-value ${claimed ? 'unavailable' : ''} ${complete && !claimed ? 'earned' : ''}`}>5</span>
-                  <span className={`bonus-value ${complete && claimed ? 'earned' : ''}`}>3</span>
-                </button>;
-              })}
-            </div>
-          </section>
-
           <section className="jokers" aria-label={t.jokers}>
             <div className="section-label"><h2>{t.jokers}</h2><span>{t.jokersRemaining(score.remainingJokers)}</span></div>
             <div className="joker-list">
@@ -363,6 +353,25 @@ export default function App() {
             </div>
           </section>
 
+          <section className="bonuses" aria-label={t.colorBonuses}>
+            <div className="section-label"><h2>{t.colors}</h2><span>{score.completedColors.length}/2</span></div>
+            <div className="bonus-list">
+              {sheet.colors.map(color => {
+                const complete = colorComplete(state, color);
+                const claimed = state.claimedColors.includes(color);
+                return <button type="button" key={color} disabled={state.finished}
+                  className={`bonus-row ${color} ${complete ? 'complete' : ''}`}
+                  aria-pressed={claimed} aria-label={t.colorBonusLabel(color, claimed, complete, colorReward(state, color))}
+                  title={t.colorClaimTitle(color)}
+                  onClick={() => claim({ type: 'claim-color', color }, t.colorName(color), complete, claimed)}>
+                  {showLabels && <span className="bonus-label" aria-hidden="true">{t.colorLabels[color]}</span>}
+                  <span className={`bonus-value ${claimed ? 'unavailable' : ''} ${complete && !claimed ? 'earned' : ''}`}>5</span>
+                  <span className={`bonus-value ${complete && claimed ? 'earned' : ''}`}>3</span>
+                </button>;
+              })}
+            </div>
+          </section>
+
           <div className="game-actions">
             {state.finished ? (
               <button type="button" className="primary-button" onClick={() => act({ type: 'resume' })}>{t.resume}</button>
@@ -371,38 +380,15 @@ export default function App() {
                 {endReached ? t.finalRoll : t.endGame}
               </button>
             )}
+            <button type="button" className="icon-button menu-button" aria-label={t.menu} title={t.menu}
+              aria-haspopup="dialog" onClick={() => setDialog({ kind: 'menu' })}>
+              <span aria-hidden="true" />
+            </button>
             {endReached && !state.finished && <p className="end-notice" role="status">{t.endNotice}</p>}
             {state.finished && <p className="end-notice">{t.finishedNotice}</p>}
           </div>
         </aside>
       </div>
-
-      <footer className="toolbar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></div>
-          <div>
-            <h1>Keer op Keer <span>{t.level}</span></h1>
-            <p>{t.subtitle}</p>
-          </div>
-        </div>
-        <div className="toolbar-actions">
-          <button type="button" className="icon-button" aria-label={t.undo} title={t.undo} disabled={!history.past.length}
-            onClick={() => { setHistory(undo); setNotice(false); }}>↶</button>
-          <button type="button" className="icon-button" aria-label={t.redo} title={t.redo} disabled={!history.future.length}
-            onClick={() => { setHistory(redo); setNotice(false); }}>↷</button>
-          <button type="button" className={`icon-button label-button ${showLabels ? 'selected' : ''}`}
-            aria-pressed={showLabels} aria-label={t.colorLabelsToggle} title={t.colorLabelsToggle} onClick={() => setShowLabels(!showLabels)}>Aa</button>
-          <button type="button" className="icon-button help-button" aria-label={t.howToPlay} title={t.howToPlay} onClick={() => setDialog({ kind: 'help' })}>?</button>
-          <button type="button" className="icon-button language-button" aria-label={t.language} title={t.language}
-            onClick={() => setLanguage(language === 'nl' ? 'en' : 'nl')}>{language.toUpperCase()}</button>
-          <button type="button" className="icon-button theme-button"
-            aria-label={theme === 'dark' ? t.lightTheme : t.darkTheme} title={theme === 'dark' ? t.lightTheme : t.darkTheme}
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-          <button type="button" className="secondary-button new-game-button" onClick={() => setDialog({ kind: 'new' })}>{t.newGame}</button>
-        </div>
-      </footer>
 
       {canShowInstallHelp && !installBannerDismissed && <section className="install-banner" aria-label={t.installTitle}>
         <div className="install-banner-copy">
@@ -413,6 +399,33 @@ export default function App() {
         <button type="button" className="icon-button install-dismiss-button" onClick={dismissInstallBanner} aria-label={t.dismissInstallBanner} title={t.dismissInstallBanner}>×</button>
       </section>}
 
+      {dialog?.kind === 'menu' && <Modal side title={<>Keer op Keer <span>{t.level}</span></>} closeLabel={t.close} onClose={closeDialog}>
+        <p>{t.subtitle}</p>
+        <div className="menu-actions">
+          <button type="button" className="secondary-button" disabled={!history.past.length}
+            onClick={() => { setHistory(undo); setNotice(false); closeDialog(); }}>
+            <span aria-hidden="true">↶</span>{t.undo}
+          </button>
+          <button type="button" className="secondary-button" disabled={!history.future.length}
+            onClick={() => { setHistory(redo); setNotice(false); closeDialog(); }}>
+            <span aria-hidden="true">↷</span>{t.redo}
+          </button>
+          <button type="button" className="secondary-button label-button" aria-pressed={showLabels}
+            onClick={() => setShowLabels(!showLabels)}>
+            <span aria-hidden="true">Aa</span>{t.colorLabelsToggle}
+          </button>
+          <button type="button" className="secondary-button theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>{theme === 'dark' ? t.lightTheme : t.darkTheme}
+          </button>
+          <button type="button" className="secondary-button language-button" onClick={() => setLanguage(language === 'nl' ? 'en' : 'nl')}>
+            <span aria-hidden="true">{language.toUpperCase()}</span>{t.language}
+          </button>
+          <button type="button" className="secondary-button help-button" onClick={() => setDialog({ kind: 'help' })}>
+            <span aria-hidden="true">?</span>{t.howToPlay}
+          </button>
+          <button type="button" className="primary-button new-game-button" onClick={() => setDialog({ kind: 'new' })}>{t.newGame}</button>
+        </div>
+      </Modal>}
       {dialog?.kind === 'score' && <Modal title={t.scoreBreakdown} closeLabel={t.close} onClose={closeDialog}>{scoreDetails()}</Modal>}
       {dialog?.kind === 'finish' && <Modal title={t.finishGame} closeLabel={t.close} onClose={closeDialog}>
         <p>{t.finishInstruction}</p>

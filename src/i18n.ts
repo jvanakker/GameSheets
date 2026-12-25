@@ -9,6 +9,7 @@ const en = {
   level: 'Level 1',
   subtitle: 'Game sheet · Offline multiplayer',
   language: 'Switch language to Dutch',
+  menu: 'Open game menu',
   lightTheme: 'Switch to light mode',
   darkTheme: 'Switch to dark mode',
   undo: 'Undo',
@@ -39,7 +40,6 @@ const en = {
   details: 'Details',
   colors: 'Colors',
   colorBonuses: 'Color bonuses',
-  colorNames: englishColors,
   colorLabels,
   colorName: (color: Color) => `${englishColors[color]} color`,
   colorBonusLabel: (color: Color, claimed: boolean, complete: boolean, points: number) =>
@@ -98,6 +98,7 @@ const nl: typeof en = {
   level: 'Niveau 1',
   subtitle: 'Scoreblad · Offline multiplayer',
   language: 'Wijzig taal naar Engels',
+  menu: 'Spelmenu openen',
   lightTheme: 'Lichte modus inschakelen',
   darkTheme: 'Donkere modus inschakelen',
   undo: 'Ongedaan maken',
@@ -128,7 +129,6 @@ const nl: typeof en = {
   details: 'Details',
   colors: 'Kleuren',
   colorBonuses: 'Kleurenbonussen',
-  colorNames: dutchColors,
   colorLabels: { green: 'Gr', yellow: 'Ge', blue: 'B', pink: 'R', orange: 'O' },
   colorName: color => `de kleur ${dutchColors[color]}`,
   colorBonusLabel: (color, claimed, complete, points) =>
