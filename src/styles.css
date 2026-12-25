@@ -120,6 +120,14 @@ h1, h2, p { margin: 0; }
   padding: 8px 13px;
 }
 .icon-button { min-width: 40px; padding: 4px; font-size: 21px; line-height: 1; }
+.close-button::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(45deg, transparent 40%, currentColor 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, currentColor 40% 60%, transparent 60%);
+}
 .secondary-button:disabled { color: var(--disabled-text); background: var(--disabled-fill); opacity: .8; }
 .secondary-button[aria-pressed="true"] { background: var(--selected-fill); border-color: var(--selected-border); }
 .primary-button { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -130,7 +138,8 @@ h1, h2, p { margin: 0; }
 .sheet-panel, .score-panel { min-width: 0; background: var(--surface); border: 1px solid var(--panel-border); border-radius: 17px; padding: 15px; box-shadow: 0 5px 16px var(--shadow); }
 .sheet-instructions { display: flex; justify-content: space-between; align-items: center; gap: 5px 12px; font-size: 12px; color: var(--muted); font-weight: 550; margin-bottom: 14px; flex-wrap: wrap; }
 .start-symbol { display: inline-grid; place-items: center; width: 20px; height: 20px; background: var(--accent); color: var(--accent-text); border-radius: 4px; font-weight: 750; margin-right: 3px; }
-.sheet-scroll { overflow: auto; scrollbar-color: var(--selected-border) transparent; }
+/* Allow the cell animation to extend into the panel padding when the grid fits. */
+.sheet-scroll { scrollbar-color: var(--selected-border) transparent; }
 .board-grid { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; }
 .board-grid > * { aspect-ratio: 1; min-width: 0; }
 .column-heading { border: 0; border-radius: 6px; background: var(--control-fill); font-size: 15px; font-weight: 750; position: relative; padding: 0; }
@@ -210,13 +219,26 @@ h1, h2, p { margin: 0; }
 }
 .total-score, .game-actions { grid-column: 1 / -1; }
 .jokers, .bonuses { display: flex; flex-direction: column; }
-.total-score { border: 0; background: var(--score-fill); color: var(--score-text); border-radius: 12px; padding: 16px; text-align: left; position: relative; display: flex; flex-direction: column; gap: 4px; }
-.total-score > span:first-child { font-size: 10px; letter-spacing: 1px; font-weight: 750; color: var(--score-muted); }
+.total-score {
+  border: 0;
+  background: var(--score-fill);
+  color: var(--score-text);
+  border-radius: 12px;
+  padding: 16px 8px;
+  text-align: left;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 4px;
+}
+.total-score > span:first-child { font-size: 10px; letter-spacing: .3px; font-weight: 750; color: var(--score-muted); }
+.total-score .score-reading { grid-column: 1 / -1; justify-self: start; }
 .score-reading { display: inline-flex; align-items: center; align-self: flex-start; gap: .1em; font-size: 44px; line-height: 1; transform-origin: left center; }
 .score-reading strong { font-weight: 750; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
 .score-arrow { font-size: .72em; font-weight: 750; opacity: 0; }
 .score-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.details-link { position: absolute; font-size: 12px; color: var(--score-muted); bottom: 16px; right: 13px; }
+.details-link { grid-area: 1 / 2; font-size: 11px; color: var(--score-muted); white-space: nowrap; }
 .section-label { display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; }
 .section-label h2 { font-size: 14px; font-weight: 750; }
 .section-label span { color: var(--muted); font-size: 12px; font-weight: 650; }
@@ -290,7 +312,8 @@ h1, h2, p { margin: 0; }
 @media (max-width: 980px) {
   .game-layout { grid-template-columns: minmax(0, 1fr) 164px; gap: 10px; }
   .sheet-panel, .score-panel { padding: 11px; }
-  .details-link { top: 16px; bottom: auto; }
+  .total-score > span:first-child { font-size: 9px; letter-spacing: 0; }
+  .details-link { font-size: 10px; }
   .board-grid { gap: 3px; }
   .claim-instruction { font-size: 11px; }
 }
@@ -328,11 +351,11 @@ h1, h2, p { margin: 0; }
   .column-points { font-size: 12px; border-radius: 4px; }
   .sheet-footer { font-size: 10px; margin-top: 4px; gap: 4px; }
   .score-panel { gap: 6px; }
-  .total-score { padding: 7px 8px; border-radius: 7px; gap: 1px; }
+  .total-score { padding: 7px 8px; border-radius: 7px; row-gap: 5px; }
   .total-score > span:first-child { font-size: 9px; letter-spacing: 0; }
   .score-reading { font-size: 29px; }
   .score-reading strong { letter-spacing: -1px; }
-  .details-link { font-size: 0; top: 6px; bottom: auto; right: 7px; }
+  .details-link { font-size: 0; }
   .details-link span { font-size: 12px; }
   .bonus-row { font-size: 14px; }
   .bonus-value { border-radius: 4px; }
@@ -349,6 +372,10 @@ h1, h2, p { margin: 0; }
   .app-shell { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
   .star { font-size: 22px; }
   .cell-cross::before, .cell-cross::after { height: 4px; }
+}
+
+@media (max-width: 574px) {
+  .sheet-scroll { overflow-x: auto; }
 }
 
 @media (max-width: 375px) and (orientation: portrait) {

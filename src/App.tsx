@@ -59,7 +59,7 @@ function Modal({ title, closeLabel, children, onClose, side = false }: {
       }}>
       <div className="dialog-heading">
         <h2 id="dialog-title">{title}</h2>
-        <button className="icon-button" type="button" onClick={onClose} aria-label={closeLabel}>×</button>
+        <button className="icon-button close-button" type="button" onClick={onClose} aria-label={closeLabel} />
       </div>
       {children}
     </dialog>
@@ -396,7 +396,7 @@ export default function App() {
           <p>{t.installBannerText}</p>
         </div>
         <button type="button" className="secondary-button install-help-button" onClick={() => setDialog({ kind: 'install' })}>{t.installAction}</button>
-        <button type="button" className="icon-button install-dismiss-button" onClick={dismissInstallBanner} aria-label={t.dismissInstallBanner} title={t.dismissInstallBanner}>×</button>
+        <button type="button" className="icon-button close-button install-dismiss-button" onClick={dismissInstallBanner} aria-label={t.dismissInstallBanner} title={t.dismissInstallBanner} />
       </section>}
 
       {dialog?.kind === 'menu' && <Modal side title={<>Keer op Keer <span>{t.level}</span></>} closeLabel={t.close} onClose={closeDialog}>
