@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Keer op Keer",
+  "short_name": "Keer op Keer",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#111b18",
+  "theme_color": "#111b18",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
