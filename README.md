@@ -10,13 +10,17 @@ A digital game sheet for Keer op Keer, Level 1. Players use the original physica
 
 ## Screenshots
 
-The Level 1 game sheet in landscape mode, with three completed columns and one joker used.
+The Level 1 game sheet in landscape mode. Marking I7 completes column I and triggers a blue glow.
 
-![Keer op Keer game sheet with columns G, H and I completed](./screenshots/game-sheet.png)
+![Keer op Keer game sheet with 38 squares marked and a blue glow around completed column I](./screenshots/game-sheet.png)
 
 Tap the total score to see how completed columns, color bonuses, unused jokers and unmarked stars affect your score.
 
 ![Score breakdown showing 5 points for columns, 7 for unused jokers and a 20-point penalty for unmarked stars](./screenshots/score-breakdown.png)
+
+Open the menu to undo or redo a move, show color labels, switch themes or languages, read the rules or start a new game.
+
+![Side menu with game controls, display settings and help](./screenshots/menu.png)
 
 ## Run locally
 

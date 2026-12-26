@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
-import { sheet } from './sheet.ts';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { sheet, type Color } from './sheet.ts';
 import { translations, type Language } from './i18n.ts';
+import { defaultStyles, readStyles, styleControls, styleEditorEnabled, styleKeys, styleStorageKey } from './styleSettings.ts';
 import {
-  calculateScore, canMark, colorComplete, colorReward, columnComplete, columnReward,
+  calculateScore, canMark, colorReward, columnReward,
   commit, newHistory, redo, restoreHistory, undo, type GameAction, type GameHistory,
 } from './game.ts';
 
@@ -74,7 +75,7 @@ function formatScore(value: number): string {
   return String(value).replace('-', '−');
 }
 
-function ScoreCounter({ total }: { total: number }) {
+function ScoreCounter({ total, fadeMs }: { total: number; fadeMs: number }) {
   const [displayed, setDisplayed] = useState(total);
   const [direction, setDirection] = useState('');
   const current = useRef(total);
@@ -100,7 +101,7 @@ function ScoreCounter({ total }: { total: number }) {
     setDirection(rising ? '↑' : '↓');
     const tint = rising ? 'var(--score-gain)' : 'var(--score-loss)';
     const tintDuration = duration + 180;
-    const fadeDuration = tintDuration + 450;
+    const fadeDuration = tintDuration + fadeMs;
     const fadeStart = tintDuration / fadeDuration;
     const fade = counter.current?.animate([
       { color: tint },
@@ -134,7 +135,7 @@ function ScoreCounter({ total }: { total: number }) {
       fade?.cancel();
       arrowFade?.cancel();
     };
-  }, [total]);
+  }, [total, fadeMs]);
 
   return (
     <>
@@ -164,6 +165,8 @@ export default function App() {
     try { return localStorage.getItem(themeKey) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
   });
   const t = translations[language];
+  const [styles, setStyles] = useState(readStyles);
+  const [showStyles, setShowStyles] = useState(false);
   const [showLabels, setShowLabels] = useState(() => {
     try { return localStorage.getItem(labelsKey) === 'true'; } catch { return false; }
   });
@@ -175,8 +178,34 @@ export default function App() {
   const [notice, setNotice] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const state = history.present;
-  const score = calculateScore(state);
+  const score = useMemo(() => calculateScore(state), [state]);
   const endReached = score.completedColors.length >= 2;
+  const previousScore = useRef(score);
+  const [celebrating, setCelebrating] = useState<(number | Color)[]>([]);
+
+  useEffect(() => {
+    const before = previousScore.current;
+    previousScore.current = score;
+    if (before === score || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const previous = [...before.completedColumns, ...before.completedColors];
+    const completed = [...score.completedColumns, ...score.completedColors];
+    setCelebrating(active => completed.filter(id => active.includes(id) || !previous.includes(id)));
+  }, [score]);
+
+  function finishCelebration(id: number | Color) {
+    setCelebrating(active => active.filter(item => item !== id));
+  }
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--unchecked-intensity', `${styles.unchecked}%`);
+    root.style.setProperty('--checked-intensity', `${styles.checked}%`);
+    root.style.setProperty('--cell-scale', String(styles.cellScale / 100));
+    if (styleEditorEnabled) {
+      try { localStorage.setItem(styleStorageKey, JSON.stringify(styles)); } catch { /* Preference remains usable in memory. */ }
+    }
+  }, [styles]);
 
   useEffect(() => {
     try {
@@ -284,11 +313,11 @@ export default function App() {
           <div className="sheet-scroll">
             <div className="board-grid" role="group" aria-label={t.boardLabel}>
               {sheet.columns.map((letter, column) => {
-                const complete = columnComplete(state, column);
+                const complete = score.completedColumns.includes(column);
                 const claimed = state.claimedColumns.includes(column);
                 return (
                   <button type="button" key={`heading-${letter}`}
-                    className={`column-heading ${column === sheet.startColumn ? 'start-column' : ''} ${claimed ? 'claimed' : ''} ${complete ? 'complete' : ''}`}
+                    className={`column-heading ${column === sheet.startColumn ? 'start-column' : ''} ${claimed ? 'claimed' : ''} ${complete ? 'complete' : ''} ${celebrating.includes(column) ? 'celebrating' : ''}`}
                     aria-label={t.columnLabel(letter, complete, claimed)}
                     aria-pressed={claimed} disabled={state.finished}
                     onClick={() => claim({ type: 'claim-column', column }, t.columnName(letter), complete, claimed)}>
@@ -302,7 +331,7 @@ export default function App() {
                 const playable = canMark(state, index);
                 return (
                   <button type="button" key={cell.id}
-                    className={`cell ${cell.color} ${cell.column === sheet.startColumn ? 'start-cell' : ''} ${marked ? 'marked' : ''}`}
+                    className={`cell ${cell.color} ${cell.column === sheet.startColumn ? 'start-cell' : ''} ${marked ? 'marked' : ''} ${celebrating.includes(cell.color) ? 'celebrating' : ''}`}
                     aria-label={t.cellLabel(cell.id, cell.color, cell.star, marked)}
                     aria-pressed={marked} aria-disabled={!playable}
                     disabled={state.finished}
@@ -320,10 +349,14 @@ export default function App() {
               })}
 
               {sheet.columns.map((letter, column) => (
-                <div key={`points-${letter}`} className={`column-points ${columnComplete(state, column) ? 'earned' : ''}`}
-                  aria-label={t.columnPoints(letter, columnComplete(state, column), columnReward(state, column))}>
+                <div key={`points-${letter}`} className={`column-points ${score.completedColumns.includes(column) ? 'earned' : ''}`}
+                  aria-label={t.columnPoints(letter, score.completedColumns.includes(column), columnReward(state, column))}>
                   {columnReward(state, column)}
                 </div>
+              ))}
+              {score.completedColumns.filter(column => celebrating.includes(column)).map(column => (
+                <span key={column} className="column-glow" aria-hidden="true" style={{ gridColumn: `${column + 1} / span 1` }}
+                  onAnimationEnd={() => finishCelebration(column)} />
               ))}
             </div>
           </div>
@@ -337,7 +370,7 @@ export default function App() {
         <aside className="score-panel" aria-label={t.scorePanel}>
           <button type="button" className="total-score" onClick={() => setDialog({ kind: 'score' })} aria-label={t.scoreLabel(score.total)}>
             <span>{state.finished ? t.finalScore : t.totalScore}</span>
-            <ScoreCounter total={score.total} />
+            <ScoreCounter total={score.total} fadeMs={styles.scoreFade} />
             <span className="details-link">{t.details} <span aria-hidden="true">↗</span></span>
           </button>
 
@@ -348,7 +381,7 @@ export default function App() {
                 <button type="button" key={index} className={`joker ${index < state.jokersUsed ? 'used' : ''}`}
                   aria-label={t.jokerLabel(index + 1, index < state.jokersUsed)}
                   aria-pressed={index < state.jokersUsed} disabled={state.finished}
-                  onClick={() => act({ type: 'joker', index })}>{index < state.jokersUsed ? '×' : '!'}</button>
+                  onClick={() => act({ type: 'joker', index })}>{index < state.jokersUsed ? null : '!'}</button>
               ))}
             </div>
           </section>
@@ -357,16 +390,25 @@ export default function App() {
             <div className="section-label"><h2>{t.colors}</h2><span>{score.completedColors.length}/2</span></div>
             <div className="bonus-list">
               {sheet.colors.map(color => {
-                const complete = colorComplete(state, color);
+                const complete = score.completedColors.includes(color);
                 const claimed = state.claimedColors.includes(color);
+                const reward = colorReward(state, color);
                 return <button type="button" key={color} disabled={state.finished}
-                  className={`bonus-row ${color} ${complete ? 'complete' : ''}`}
-                  aria-pressed={claimed} aria-label={t.colorBonusLabel(color, claimed, complete, colorReward(state, color))}
+                  className={`bonus-row ${color} ${complete ? 'complete' : ''} ${celebrating.includes(color) ? 'celebrating' : ''}`}
+                  aria-pressed={claimed} aria-label={t.colorBonusLabel(color, claimed, complete, reward)}
                   title={t.colorClaimTitle(color)}
                   onClick={() => claim({ type: 'claim-color', color }, t.colorName(color), complete, claimed)}>
                   {showLabels && <span className="bonus-label" aria-hidden="true">{t.colorLabels[color]}</span>}
-                  <span className={`bonus-value ${claimed ? 'unavailable' : ''} ${complete && !claimed ? 'earned' : ''}`}>5</span>
-                  <span className={`bonus-value ${complete && claimed ? 'earned' : ''}`}>3</span>
+                  {[5, 3].map(points => {
+                    const earned = complete && points === reward;
+                    return (
+                      <span key={points} className={`bonus-value ${points > reward ? 'unavailable' : ''} ${earned ? 'earned' : ''}`}>
+                        {points}
+                        {earned && celebrating.includes(color) && <span className="bonus-glow" aria-hidden="true"
+                          onAnimationEnd={() => finishCelebration(color)} />}
+                      </span>
+                    );
+                  })}
                 </button>;
               })}
             </div>
@@ -389,6 +431,29 @@ export default function App() {
           </div>
         </aside>
       </div>
+
+      {styleEditorEnabled && showStyles && <aside className="style-panel" aria-labelledby="style-title">
+        <button type="button" className="icon-button close-button" aria-label={t.close}
+          onClick={() => setShowStyles(false)} />
+        <details open>
+          <summary id="style-title">{t.styleEditor}</summary>
+          <div className="style-controls">
+            {styleKeys.map(key => {
+              const { min, max, step, unit } = styleControls[key];
+              return (
+                <label key={key}>
+                  {t.styleLabels[key]}
+                  <output>{styles[key]}{unit}</output>
+                  <input type="range" min={min} max={max} step={step} value={styles[key]}
+                    aria-valuetext={`${styles[key]}${unit}`}
+                    onChange={event => setStyles({ ...styles, [key]: event.target.valueAsNumber })} />
+                </label>
+              );
+            })}
+            <button type="button" className="secondary-button" onClick={() => setStyles(defaultStyles)}>{t.resetStyles}</button>
+          </div>
+        </details>
+      </aside>}
 
       {canShowInstallHelp && !installBannerDismissed && <section className="install-banner" aria-label={t.installTitle}>
         <div className="install-banner-copy">
@@ -420,6 +485,10 @@ export default function App() {
           <button type="button" className="secondary-button language-button" onClick={() => setLanguage(language === 'nl' ? 'en' : 'nl')}>
             <span aria-hidden="true">{language.toUpperCase()}</span>{t.language}
           </button>
+          {styleEditorEnabled && <button type="button" className="secondary-button style-button" aria-pressed={showStyles}
+            onClick={() => { setShowStyles(!showStyles); closeDialog(); }}>
+            <span aria-hidden="true">⚙</span>{t.styleEditor}
+          </button>}
           <button type="button" className="secondary-button help-button" onClick={() => setDialog({ kind: 'help' })}>
             <span aria-hidden="true">?</span>{t.howToPlay}
           </button>
